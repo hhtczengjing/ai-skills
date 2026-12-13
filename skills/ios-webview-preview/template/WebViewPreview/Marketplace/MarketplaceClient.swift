@@ -19,6 +19,22 @@ final class MarketplaceClient: NSObject, URLSessionTaskDelegate {
         session = URLSession(configuration: configuration, delegate: self, delegateQueue: .main)
     }
 
+    /// 静态源可能被 CDN 按 URL 缓存。每次加载/刷新都追加新的毫秒时间戳，
+    /// 但只改实际请求 URL，不写回订阅地址，避免多次刷新叠加参数。
+    static func appendingTimestamp(to url: URL, date: Date = Date()) -> URL {
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return url
+        }
+        let timestamp = String(Int64(date.timeIntervalSince1970 * 1000))
+        if let query = components.percentEncodedQuery, !query.isEmpty {
+            let separator = query.hasSuffix("&") ? "" : "&"
+            components.percentEncodedQuery = query + separator + "timestamp=\(timestamp)"
+        } else {
+            components.percentEncodedQuery = "timestamp=\(timestamp)"
+        }
+        return components.url ?? url
+    }
+
     func fetchManifest(
         from url: URL,
         etag: String?,
@@ -32,7 +48,8 @@ final class MarketplaceClient: NSObject, URLSessionTaskDelegate {
             return
         }
 
-        var request = URLRequest(url: url)
+        let requestURL = Self.appendingTimestamp(to: url)
+        var request = URLRequest(url: requestURL)
         request.httpMethod = "GET"
         if let etag, !etag.isEmpty {
             request.setValue(etag, forHTTPHeaderField: "If-None-Match")

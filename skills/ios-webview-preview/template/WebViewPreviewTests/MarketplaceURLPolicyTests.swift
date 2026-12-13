@@ -53,4 +53,30 @@ final class MarketplaceURLPolicyTests: XCTestCase {
             URL(string: "javascript:alert(1)")!
         ))
     }
+
+    func testAppendingTimestampAddsFirstQueryItem() throws {
+        let url = try XCTUnwrap(URL(string: "https://example.com/marketplace.json"))
+        let requestURL = MarketplaceClient.appendingTimestamp(
+            to: url,
+            date: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        XCTAssertEqual(
+            requestURL.absoluteString,
+            "https://example.com/marketplace.json?timestamp=1700000000000"
+        )
+    }
+
+    func testAppendingTimestampPreservesExistingQueryAndFragment() throws {
+        let url = try XCTUnwrap(URL(
+            string: "https://example.com/marketplace.json?channel=a%20b#top"
+        ))
+        let requestURL = MarketplaceClient.appendingTimestamp(
+            to: url,
+            date: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        XCTAssertEqual(
+            requestURL.absoluteString,
+            "https://example.com/marketplace.json?channel=a%20b&timestamp=1700000000000#top"
+        )
+    }
 }
