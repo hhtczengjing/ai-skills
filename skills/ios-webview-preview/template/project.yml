@@ -1,4 +1,8 @@
 name: WebViewPreview
+settings:
+  base:
+    # 改 App 名称时只改这里；测试 host 路径也复用该值。
+    APP_PRODUCT_NAME: 壹定橙
 options:
   deploymentTarget:
     iOS: "15.0"
@@ -31,11 +35,38 @@ targets:
       base:
         INFOPLIST_FILE: WebViewPreview/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: com.devzeng.yidingcheng
-        PRODUCT_NAME: 壹定橙
+        PRODUCT_NAME: "$(APP_PRODUCT_NAME)"
         MARKETING_VERSION: 1.0
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "5.0"
+        PRODUCT_MODULE_NAME: WebViewPreview
         DEVELOPMENT_TEAM: ""
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: ""
         TARGETED_DEVICE_FAMILY: "1,2"
+
+  WebViewPreviewTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: WebViewPreviewTests
+    dependencies:
+      - target: WebViewPreview
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.devzeng.WebViewPreviewTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        # 不能使用 XcodeGen 默认推导的 WebViewPreview.app/WebViewPreview test host。
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/$(APP_PRODUCT_NAME).app/$(APP_PRODUCT_NAME)"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  WebViewPreview:
+    build:
+      targets:
+        WebViewPreview: all
+        WebViewPreviewTests: [test]
+    test:
+      targets:
+        - WebViewPreviewTests

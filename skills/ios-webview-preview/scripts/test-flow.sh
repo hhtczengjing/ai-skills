@@ -50,25 +50,61 @@ cp -R "$TEMPLATE_DIR/WebViewPreview/Resources/." \
 # 清掉 working copy 里残留的备份文件（.bak 等），不进 bundle
 find "$WORK_DIR/WebViewPreview" -name "*.bak" -delete 2>/dev/null || true
 
+# xcodegen 配置和测试也必须与 template 同步，否则会使用旧 target / 残留测试文件。
+cp "$TEMPLATE_DIR/project.yml" "$WORK_DIR/project.yml"
+rm -rf "$WORK_DIR/WebViewPreviewTests"
+if [ -d "$TEMPLATE_DIR/WebViewPreviewTests" ]; then
+    cp -R "$TEMPLATE_DIR/WebViewPreviewTests" "$WORK_DIR/"
+fi
+
 # ---------- 1. 可选：覆盖 targetURL ----------
 if [ -n "$TARGET_URL" ]; then
     echo "==> 覆盖 AppConfig.targetURL = $TARGET_URL"
-    plutil -replace targetURL -string "$TARGET_URL" \
-        "$WORK_DIR/WebViewPreview/App/Config.swift"
-    xcodegen generate --project "$WORK_DIR/WebViewPreview.xcodeproj" \
-        --spec "$WORK_DIR/project.yml" >/dev/null 2>&1 || true
+    python3 - "$WORK_DIR/WebViewPreview/App/Config.swift" "$TARGET_URL" <<'PY'
+import json
+import re
+import sys
+
+path, target_url = sys.argv[1], sys.argv[2]
+with open(path, "r", encoding="utf-8") as f:
+    source = f.read()
+
+pattern = r'(static\s+var\s+targetURL\s*=\s*)"(?:[^"\\]|\\.)*"'
+source, count = re.subn(
+    pattern,
+    lambda match: match.group(1) + json.dumps(target_url, ensure_ascii=False),
+    source,
+    count=1,
+)
+if count != 1:
+    raise SystemExit("未能在 Config.swift 中找到 targetURL 赋值")
+
+with open(path, "w", encoding="utf-8") as f:
+    f.write(source)
+PY
 fi
+
+# 每次同步后都重新生成工程：新增 Swift / 测试文件时尤其必要。
+echo "==> xcodegen generate"
+(cd "$WORK_DIR" && xcodegen generate >/dev/null)
 
 # ---------- 2. 清理沙箱数据 + 重建 ----------
 echo "==> 卸载 + 重建"
 xcrun simctl terminate "$DEVICE_UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl uninstall "$DEVICE_UDID" "$BUNDLE_ID" 2>/dev/null || true
 cd "$WORK_DIR"
+set +e
 xcodebuild -project WebViewPreview.xcodeproj -scheme WebViewPreview \
     -destination "platform=iOS Simulator,id=$DEVICE_UDID" \
-    -derivedDataPath build/derivedData build 2>&1 \
-    | tee "$SHOTS_DIR/build.log" \
-    | grep -E "error:|warning: \\*|BUILD " || true
+    -derivedDataPath build/derivedData build > "$SHOTS_DIR/build.log" 2>&1
+BUILD_STATUS=$?
+set -e
+grep -E "error:|warning: \\*|BUILD " "$SHOTS_DIR/build.log" | tail -40 || true
+
+if [ "$BUILD_STATUS" -ne 0 ]; then
+    echo "error: xcodebuild 失败（$BUILD_STATUS），看 $SHOTS_DIR/build.log"
+    exit "$BUILD_STATUS"
+fi
 
 if [ ! -d "$APP_PATH" ]; then
     echo "error: build 没产物，$APP_PATH 不存在。看 $SHOTS_DIR/build.log"

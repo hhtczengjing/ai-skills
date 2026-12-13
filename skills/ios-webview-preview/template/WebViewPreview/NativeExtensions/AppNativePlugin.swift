@@ -39,6 +39,10 @@ protocol AppNativePlugin {
     /// 全局唯一，建议单段小写英文（cookie / device / storage）。
     var name: String { get }
 
+    /// 该插件支持的 action 名，用于脚本市场做兼容性检查。
+    /// 这里只声明能力，不构成权限控制。
+    var supportedActions: [String] { get }
+
     /// 返回 JS 端要挂到 `window.$app.<name>` 上的对象字面量（**只含属性赋值表达式**，
     /// 不要包外层 `{}`——registry 会替你拼）。属性方法**必须**用
     /// `call('<name>', '<action>', payload)` 把消息发出去（`call` 由
@@ -68,4 +72,8 @@ protocol AppNativePlugin {
                 payload: [String: Any],
                 webView: WKWebView,
                 reply: @escaping (AppNativeReply) -> Void)
+}
+
+extension AppNativePlugin {
+    var supportedActions: [String] { [] }
 }

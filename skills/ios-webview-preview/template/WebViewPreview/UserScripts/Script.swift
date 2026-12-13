@@ -20,6 +20,8 @@ struct Script: Codable, Equatable, Identifiable {
     var enabled: Bool
     var createdAt: Date
     var updatedAt: Date
+    /// 从脚本市场安装时的来源与更新信息；老 index.json 解码为 nil。
+    var marketplace: MarketplaceInstallation? = nil
 
     /// 创建一个油猴风格空白草稿，供「新增」入口使用。
     static func newDraft() -> Script {

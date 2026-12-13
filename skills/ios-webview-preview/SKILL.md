@@ -61,3 +61,12 @@ bash scripts/run-example.sh "iPhone 16 Pro" # 指定设备
 它会：同步 `template/` → `~/.ios-webview-preview/`（每次覆盖，确保运行最新代码）→ `xcodegen generate` → `xcodebuild` → `simctl install`（uninstall + 清沙箱）→ 把 `template/example/*.user.js` 注入沙箱 → `simctl launch`。
 
 改了 `template/example/` 里的脚本或 Swift 代码 → 都跑这个脚本就够了。
+
+市场更新逻辑、SemVer 或 ScriptStore 的单元测试在 `template/WebViewPreviewTests/`。同步并 `xcodegen generate` 后可跑：
+
+```bash
+xcodebuild test -project ~/.ios-webview-preview/WebViewPreview.xcodeproj \
+  -scheme WebViewPreview -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
+```
+
+脚本市场的手动验收步骤见 `scripts/TEST.md` 的「脚本市场验收」。

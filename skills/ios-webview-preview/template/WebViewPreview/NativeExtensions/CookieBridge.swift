@@ -8,6 +8,7 @@ import WebKit
 @MainActor
 struct CookieBridgePlugin: AppNativePlugin {
     let name = "cookie"
+    let supportedActions = ["set", "get", "list", "delete"]
 
     func jsAPI() -> String {
         """

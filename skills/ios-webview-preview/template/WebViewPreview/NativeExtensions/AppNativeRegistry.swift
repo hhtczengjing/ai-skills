@@ -23,6 +23,13 @@ enum AppNativeRegistry {
         CookieBridgePlugin()
     ]
 
+    /// `module.action` 集合，供脚本市场检查 `requiredNativeAPIs`。
+    static var supportedAPIs: Set<String> {
+        Set(plugins.flatMap { plugin in
+            plugin.supportedActions.map { "\(plugin.name).\($0)" }
+        })
+    }
+
     /// 拼装完整 shim：core（Promise 包装 + $app 命名空间声明）+ 每个插件的 jsAPI。
     /// 注入时机 `.atDocumentStart`，**早于**用户脚本（`.atDocumentEnd`）。
     static let shimSource: String = """

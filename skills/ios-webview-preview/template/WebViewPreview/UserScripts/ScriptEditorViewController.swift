@@ -123,9 +123,13 @@ final class ScriptEditorViewController: UIViewController {
         }
         script.version = meta.version ?? script.version
         script.updatedAt = Date()
-        ScriptStore.save(script)
-        onSave?(script)
-        navigationController?.popViewController(animated: true)
+        do {
+            try ScriptStore.save(script)
+            onSave?(script)
+            navigationController?.popViewController(animated: true)
+        } catch {
+            showAlert(title: "保存失败", message: error.localizedDescription)
+        }
     }
 
     private func showAlert(title: String, message: String) {

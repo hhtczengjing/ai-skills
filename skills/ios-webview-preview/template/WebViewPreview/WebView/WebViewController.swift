@@ -55,7 +55,17 @@ class WebViewController: UIViewController {
         if isFullScreen {
             setupFloatingSettingsButton()
         }
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(marketplaceScriptsDidChange),
+            name: .marketplaceScriptsDidChange,
+            object: nil
+        )
         loadURL()
+    }
+
+    @objc private func marketplaceScriptsDidChange() {
+        scriptsDidChange()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -100,6 +110,7 @@ class WebViewController: UIViewController {
     }
 
     deinit {
+        NotificationCenter.default.removeObserver(self)
         canGoBackObservation?.invalidate()
         titleObservation?.invalidate()
         if let gesture = navBarLongPressGesture {
@@ -192,6 +203,8 @@ class WebViewController: UIViewController {
             target: self,
             action: #selector(openSettings)
         )
+        settingsButton.accessibilityIdentifier = "settingsButton"
+        settingsButton.accessibilityLabel = "设置"
 
         // rightBarButtonItems is laid out right-to-left: first entry is the rightmost.
         navigationItem.rightBarButtonItems = [settingsButton, refreshButton]
@@ -331,8 +344,16 @@ class WebViewController: UIViewController {
             forMainFrameOnly: false
         ))
 
-        // 2) 用户/内置脚本（原逻辑不变）
-        for script in ScriptStore.loadAll() {
+        // 2) 用户/内置脚本。index 损坏时仍注入内置脚本，但不覆盖损坏文件；
+        //    设置页会展示具体错误。
+        let scripts: [Script]
+        do {
+            scripts = try ScriptStore.loadAll()
+        } catch {
+            print("[WebViewController] failed to load scripts: \(error)")
+            scripts = BuiltinScripts.all
+        }
+        for script in scripts {
             // 用户脚本：enabled 字段就是真实状态
             // 内置脚本：状态在 UserDefaults 里（builtin-<id>-enabled）
             let enabled = BuiltinScripts.isBuiltin(script.id)
