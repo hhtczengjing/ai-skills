@@ -1,8 +1,9 @@
 import Foundation
 
 /// 油猴风格的脚本元数据，从源码头部 `// ==UserScript== ... // ==/UserScript==`
-/// 块解析得到。持久化（`Script`）只消费 `name` 和 `version`；其余字段
-/// 是为以后扩展（运行时匹配、注入时机等）预留的解析结果。
+/// 块解析得到。持久化（`Script`）只消费 `name` 和 `version`；
+/// `@run-at` 由注入逻辑读取；`@match` 等其余字段目前仅保留解析结果，
+/// 尚未用于限制注入范围。
 struct ScriptMetadata: Equatable {
     var name: String?
     var version: String?

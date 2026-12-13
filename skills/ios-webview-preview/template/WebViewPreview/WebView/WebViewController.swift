@@ -360,9 +360,15 @@ class WebViewController: UIViewController {
                 ? BuiltinScripts.isEnabled(script.id)
                 : script.enabled
             guard enabled else { continue }
+            // @run-at document-start support for scripts that must precede page SDKs.
+            // Missing or unrecognized values retain the historical documentEnd behavior.
+            var injectionTime: WKUserScriptInjectionTime = .atDocumentEnd
+            if ScriptMetadataParser.parse(from: script.source).raw["@run-at"]?.lowercased() == "document-start" {
+                injectionTime = .atDocumentStart
+            }
             ucc.addUserScript(WKUserScript(
                 source: ScriptInjector.wrappedSource(script.source),
-                injectionTime: .atDocumentEnd,
+                injectionTime: injectionTime,
                 forMainFrameOnly: false
             ))
         }
